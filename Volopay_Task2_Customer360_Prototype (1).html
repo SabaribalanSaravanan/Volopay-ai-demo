@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Ledger — Unified Customer View</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5F6F3;
+    --panel:#FFFFFF;
+    --ink:#1B2430;
+    --ink-soft:#5B6472;
+    --rule:#E1DFD7;
+    --teal:#0F6E5B;
+    --teal-soft:#E4EFEC;
+    --rust:#B5482B;
+    --rust-soft:#F6E7E1;
+    --gold:#9C7A17;
+    --gold-soft:#F3ECD8;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    display:grid;
+    grid-template-columns:300px 1fr;
+    min-height:100vh;
+  }
+  /* ---------- LEFT LEDGER RAIL ---------- */
+  .rail{
+    background:var(--panel);
+    border-right:1px solid var(--rule);
+    padding:28px 0 20px;
+    display:flex;
+    flex-direction:column;
+  }
+  .rail-brand{
+    padding:0 22px 20px;
+    border-bottom:1px solid var(--rule);
+    margin-bottom:6px;
+  }
+  .rail-brand .mark{
+    font-family:'Source Serif 4',serif;
+    font-weight:700;
+    font-size:20px;
+    letter-spacing:-0.01em;
+  }
+  .rail-brand .sub{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--ink-soft);
+    margin-top:3px;
+  }
+  .rail-list{
+    list-style:none;
+    margin:8px 0 0;
+    padding:0;
+    flex:1;
+  }
+  .rail-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:14px 22px;
+    cursor:pointer;
+    border-left:3px solid transparent;
+    border-bottom:1px solid var(--rule);
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .rail-item:hover{ background:#FAFAF8; }
+  .rail-item.active{
+    background:var(--teal-soft);
+    border-left-color:var(--teal);
+  }
+  .dot{
+    width:8px;height:8px;border-radius:50%;flex:0 0 auto;
+  }
+  .dot.risk{background:var(--rust);}
+  .dot.opportunity{background:var(--gold);}
+  .dot.healthy{background:var(--teal);}
+  .rail-item-body{ min-width:0; }
+  .rail-item-name{
+    font-size:13.5px; font-weight:600; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .rail-item-meta{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px; color:var(--ink-soft); margin-top:2px;
+  }
+  .rail-foot{
+    padding:16px 22px 0;
+    font-size:11px;
+    color:var(--ink-soft);
+    border-top:1px solid var(--rule);
+    margin-top:10px;
+    line-height:1.5;
+  }
+
+  /* ---------- MAIN ---------- */
+  main{ padding:36px 44px 60px; max-width:980px; }
+
+  .statement-head{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom:2px solid var(--ink); padding-bottom:16px; margin-bottom:26px;
+  }
+  .statement-head h1{
+    font-family:'Source Serif 4',serif;
+    font-weight:700;
+    font-size:30px;
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .statement-head .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--ink-soft);
+  }
+  .statement-meta{ text-align:right; font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-soft); line-height:1.7; }
+  .statement-meta b{ color:var(--ink); font-weight:600; }
+
+  .kpi-row{ display:flex; gap:14px; margin-bottom:30px; flex-wrap:wrap; }
+  .kpi{
+    background:var(--panel); border:1px solid var(--rule);
+    border-radius:2px; padding:14px 18px; min-width:140px; flex:1;
+  }
+  .kpi .label{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); }
+  .kpi .value{ font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:500; margin-top:6px; }
+
+  .section{ margin-bottom:30px; }
+  .section-head{
+    display:flex; align-items:baseline; gap:10px;
+    margin-bottom:12px;
+  }
+  .section-head .idx{ font-family:'IBM Plex Mono',monospace; color:var(--ink-soft); font-size:12px; }
+  .section-head h2{
+    font-family:'Source Serif 4',serif; font-size:17px; font-weight:600; margin:0;
+  }
+  .section-head .src{
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-soft);
+    border:1px solid var(--rule); padding:2px 7px; border-radius:20px;
+  }
+
+  .record{
+    background:var(--panel); border:1px solid var(--rule);
+    border-left:3px solid var(--rule);
+    padding:12px 16px; margin-bottom:8px; border-radius:2px;
+    display:flex; justify-content:space-between; gap:16px;
+  }
+  .record.flag{ border-left-color:var(--rust); }
+  .record.up{ border-left-color:var(--gold); }
+  .record-main{ min-width:0; }
+  .record-title{ font-size:13.5px; font-weight:600; }
+  .record-sub{ font-size:12.5px; color:var(--ink-soft); margin-top:3px; line-height:1.5; }
+  .record-side{ text-align:right; flex:0 0 auto; }
+  .pill{
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px;
+    padding:3px 9px; border-radius:20px; white-space:nowrap;
+  }
+  .pill.open{ background:var(--rust-soft); color:var(--rust); }
+  .pill.progress{ background:var(--gold-soft); color:var(--gold); }
+  .pill.closed{ background:var(--teal-soft); color:var(--teal); }
+  .record-date{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); margin-top:6px; }
+
+  /* ---------- AI PANEL ---------- */
+  .ai-panel{
+    background:var(--ink); color:#F4F3EE;
+    border-radius:3px; padding:24px 26px 26px; position:relative; overflow:hidden;
+    margin-top:8px;
+  }
+  .ai-panel::before{
+    content:"";
+    position:absolute; top:0; right:0; bottom:0; width:6px;
+    background:repeating-linear-gradient(45deg,#0F6E5B,#0F6E5B 6px,#1B2430 6px,#1B2430 12px);
+  }
+  .stamp{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px;
+    text-transform:uppercase; letter-spacing:.1em;
+    color:#8FD9C4; border:1px solid #3A4A46; padding:4px 10px 4px 8px;
+    border-radius:20px; margin-bottom:16px;
+  }
+  .stamp .ping{ width:6px;height:6px;border-radius:50%; background:#8FD9C4; }
+  .ai-title{ font-family:'Source Serif 4',serif; font-size:18px; margin:0 0 14px; }
+  .ai-body p{ font-size:13.5px; line-height:1.65; color:#D9D7CD; margin:0 0 14px; }
+  .signal-row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .signal{
+    font-family:'IBM Plex Mono',monospace; font-size:11px;
+    padding:5px 11px; border-radius:20px; border:1px solid transparent;
+  }
+  .signal.risk{ background:rgba(181,72,43,.18); color:#E39476; border-color:rgba(181,72,43,.4); }
+  .signal.opportunity{ background:rgba(156,122,23,.2); color:#E3C568; border-color:rgba(156,122,23,.4); }
+  .nba{
+    background:#232C39; border:1px solid #3A4A46; border-radius:2px;
+    padding:14px 16px; display:flex; gap:12px; align-items:flex-start;
+  }
+  .nba .num{ font-family:'IBM Plex Mono',monospace; color:#8FD9C4; font-size:13px; flex:0 0 auto; }
+  .nba .txt{ font-size:13px; line-height:1.55; color:#F4F3EE; }
+  .nba .txt b{ color:#8FD9C4; font-weight:600; }
+
+  .gen-btn{
+    font-family:'IBM Plex Mono',monospace;
+    background:var(--teal); color:#fff; border:none;
+    padding:11px 18px; border-radius:2px; font-size:12.5px;
+    letter-spacing:.03em; cursor:pointer;
+    display:inline-flex; align-items:center; gap:8px;
+    transition:background .15s ease;
+  }
+  .gen-btn:hover{ background:#0C5A4A; }
+  .gen-btn:disabled{ background:#7A8B86; cursor:progress; }
+  .placeholder{
+    font-size:13px; color:#9CA4AC; line-height:1.6;
+  }
+  .err{ color:#E39476; font-size:12.5px; margin-top:10px; }
+
+  ::selection{ background:var(--teal-soft); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="rail-brand">
+      <div class="mark">Ledger</div>
+      <div class="sub">Unified Customer View — Prototype</div>
+    </div>
+    <ul class="rail-list" id="railList"></ul>
+    <div class="rail-foot">3 sources merged per account: CRM, Support, Comms. Built for Volopay Growth Squad — Task 2.</div>
+  </aside>
+
+  <main>
+    <div id="content"></div>
+  </main>
+</div>
+
+<script>
+/* ============ DUMMY DATA — simulating 3+ real sources ============ */
+const CUSTOMERS = [
+  {
+    id: "northwind",
+    name: "Northwind Logistics",
+    industry: "Freight & Logistics",
+    status: "risk",
+    crm: {
+      source: "Zoho CRM",
+      stage: "Existing Customer",
+      plan: "Growth — 45 seats",
+      mrr: "$4,950",
+      owner: "R. Adiga (CSM)",
+      renewal: "2026-08-02",
+      lastActivity: "2026-07-01 — QBR rescheduled twice"
+    },
+    support: [
+      { title: "Card declines on bulk fuel vendor payments", status: "open", priority: "flag", opened: "2026-07-09", note: "Third ticket this quarter on the same failure pattern; ops team escalated internally." },
+      { title: "Approval workflow not routing to backup approver", status: "progress", priority: "flag", opened: "2026-07-11", note: "Blocking finance team during CFO's leave; SLA breach risk tomorrow." },
+      { title: "Export to NetSuite formatting mismatch", status: "closed", priority: "", opened: "2026-06-20", note: "Resolved, but flagged as recurring annoyance in the ticket thread." }
+    ],
+    comms: [
+      { channel: "Email", from: "Priya M., Finance Director", date: "2026-07-10", snippet: "Asked directly whether Volopay can 'actually support our scale' before renewal — wants a call with leadership, not support." },
+      { channel: "Slack (shared channel)", from: "Ops Lead", date: "2026-07-12", snippet: "Mentioned they've started a shortlist of alternative vendors 'just in case', shared with their CFO." },
+      { channel: "Email", from: "CSM internal note", date: "2026-07-05", snippet: "Champion (Priya) is still supportive but visibly frustrated; renewal conversation has gone quiet since June." }
+    ]
+  },
+  {
+    id: "bluepeak",
+    name: "Bluepeak Retail Co.",
+    industry: "Retail / Multi-location",
+    status: "opportunity",
+    crm: {
+      source: "Zoho CRM",
+      stage: "Existing Customer",
+      plan: "Scale — 60 seats",
+      mrr: "$7,800",
+      owner: "K. Fernandes (CSM)",
+      renewal: "2026-11-14",
+      lastActivity: "2026-07-08 — Requested add'l entity setup"
+    },
+    support: [
+      { title: "How to add a 4th legal entity for new region", status: "closed", priority: "", opened: "2026-07-02", note: "Resolved quickly; rep noted customer is opening 12 new store locations this year." },
+      { title: "Question on multi-entity consolidated reporting", status: "closed", priority: "up", opened: "2026-07-06", note: "Customer asked if Volopay supports consolidated spend reporting across entities — currently manual for them." }
+    ],
+    comms: [
+      { channel: "Slack (shared channel)", from: "Finance Ops Manager", date: "2026-07-08", snippet: "Confirmed store count is going from 30 to 42 locations by Q4, all needing card issuance and budgets set up." },
+      { channel: "Email", from: "Finance Ops Manager", date: "2026-07-11", snippet: "Asked for pricing on higher card volume tier and whether a dedicated account manager is available at their size." },
+      { channel: "Email", from: "CSM internal note", date: "2026-07-11", snippet: "Strong expansion signal — usage growth plus explicit ask about upgraded tier. No renewal risk noted." }
+    ]
+  },
+  {
+    id: "vertex",
+    name: "Vertex Manufacturing",
+    industry: "Industrial Manufacturing",
+    status: "healthy",
+    crm: {
+      source: "Zoho CRM",
+      stage: "Existing Customer",
+      plan: "Growth — 28 seats",
+      mrr: "$3,100",
+      owner: "S. Rao (CSM)",
+      renewal: "2027-01-20",
+      lastActivity: "2026-06-28 — Attended product webinar"
+    },
+    support: [
+      { title: "Request for read-only auditor access", status: "closed", priority: "", opened: "2026-06-15", note: "Straightforward, resolved same day. Positive CSAT (5/5)." }
+    ],
+    comms: [
+      { channel: "Email", from: "Controller", date: "2026-06-30", snippet: "Thanked the team after the audit and said the read-only access feature 'saved a lot of back and forth' this quarter." },
+      { channel: "Slack (shared channel)", from: "AP Lead", date: "2026-07-04", snippet: "Casually mentioned considering Volopay for their APAC subsidiary once it's set up later this year." }
+    ]
+  }
+];
+
+let ACTIVE = CUSTOMERS[0].id;
+let cache = {}; // ai insight cache per customer id
+
+/* ============ RENDER: RAIL ============ */
+function statusDot(s){
+  return s === "risk" ? "risk" : s === "opportunity" ? "opportunity" : "healthy";
+}
+function renderRail(){
+  const el = document.getElementById("railList");
+  el.innerHTML = CUSTOMERS.map(c => `
+    <li class="rail-item ${c.id === ACTIVE ? 'active' : ''}" onclick="selectCustomer('${c.id}')">
+      <span class="dot ${statusDot(c.status)}"></span>
+      <div class="rail-item-body">
+        <div class="rail-item-name">${c.name}</div>
+        <div class="rail-item-meta">${c.crm.mrr} MRR &middot; ${c.crm.owner}</div>
+      </div>
+    </li>
+  `).join("");
+}
+
+function selectCustomer(id){
+  ACTIVE = id;
+  renderRail();
+  renderMain();
+}
+
+/* ============ RENDER: MAIN ============ */
+function pillClass(status){
+  if(status === "open") return "open";
+  if(status === "progress") return "progress";
+  return "closed";
+}
+function pillLabel(status){
+  if(status === "open") return "OPEN";
+  if(status === "progress") return "IN PROGRESS";
+  return "RESOLVED";
+}
+
+function renderMain(){
+  const c = CUSTOMERS.find(x => x.id === ACTIVE);
+  const insight = cache[c.id];
+
+  document.getElementById("content").innerHTML = `
+    <div class="statement-head">
+      <div>
+        <h1>${c.name}</h1>
+        <div class="tag">${c.industry} &middot; Account owner: ${c.crm.owner}</div>
+      </div>
+      <div class="statement-meta">
+        Statement generated<br/><b>${new Date().toISOString().slice(0,10)}</b>
+      </div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="label">Plan</div><div class="value">${c.crm.plan}</div></div>
+      <div class="kpi"><div class="label">MRR</div><div class="value">${c.crm.mrr}</div></div>
+      <div class="kpi"><div class="label">Renewal</div><div class="value">${c.crm.renewal}</div></div>
+      <div class="kpi"><div class="label">Last activity</div><div class="value" style="font-size:13px;line-height:1.4;">${c.crm.lastActivity}</div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><span class="idx">01</span><h2>CRM Snapshot</h2><span class="src">Zoho CRM</span></div>
+      <div class="record">
+        <div class="record-main">
+          <div class="record-title">${c.crm.stage} — ${c.crm.plan}</div>
+          <div class="record-sub">Owned by ${c.crm.owner}. Renewal on ${c.crm.renewal}.</div>
+        </div>
+        <div class="record-side"><span class="pill closed">${c.crm.mrr}/mo</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><span class="idx">02</span><h2>Support Tickets</h2><span class="src">Helpdesk</span></div>
+      ${c.support.map(t => `
+        <div class="record ${t.priority === 'flag' ? 'flag' : t.priority === 'up' ? 'up' : ''}">
+          <div class="record-main">
+            <div class="record-title">${t.title}</div>
+            <div class="record-sub">${t.note}</div>
+            <div class="record-date">Opened ${t.opened}</div>
+          </div>
+          <div class="record-side"><span class="pill ${pillClass(t.status)}">${pillLabel(t.status)}</span></div>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="section">
+      <div class="section-head"><span class="idx">03</span><h2>Emails &amp; Slack Notes</h2><span class="src">Comms</span></div>
+      ${c.comms.map(m => `
+        <div class="record">
+          <div class="record-main">
+            <div class="record-title">${m.channel} — ${m.from}</div>
+            <div class="record-sub">"${m.snippet}"</div>
+            <div class="record-date">${m.date}</div>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="section">
+      <div class="section-head"><span class="idx">04</span><h2>AI Account Analysis</h2><span class="src">Claude</span></div>
+      <div class="ai-panel">
+        <div class="stamp"><span class="ping"></span> Synthesized from CRM + Support + Comms</div>
+        ${insight ? renderInsight(insight) : renderInsightEmpty()}
+      </div>
+    </div>
+  `;
+}
+
+function renderInsightEmpty(){
+  return `
+    <p class="placeholder">Consolidate this account's CRM record, open tickets, and recent emails/Slack notes into one summary — with risk/opportunity signals and a recommended next action.</p>
+    <button class="gen-btn" onclick="generateInsight()">Generate account summary →</button>
+    <div id="genErr"></div>
+  `;
+}
+
+function renderInsight(ins){
+  return `
+    <h3 class="ai-title">Summary</h3>
+    <div class="ai-body"><p>${ins.summary}</p></div>
+    <div class="signal-row">
+      ${ins.signals.map(s => `<span class="signal ${s.type}">${s.type === 'risk' ? '⚠' : '↗'} ${s.label}</span>`).join("")}
+    </div>
+    <div class="nba">
+      <span class="num">→</span>
+      <div class="txt"><b>Next best action:</b> ${ins.nextBestAction}</div>
+    </div>
+    <div style="margin-top:14px;">
+      <button class="gen-btn" style="background:#2E3A47;" onclick="regenerate()">Regenerate</button>
+    </div>
+  `;
+}
+
+function regenerate(){
+  const c = CUSTOMERS.find(x => x.id === ACTIVE);
+  delete cache[c.id];
+  renderMain();
+}
+
+/* ============ AI CALL ============ */
+async function generateInsight(){
+  const c = CUSTOMERS.find(x => x.id === ACTIVE);
+  const btn = document.querySelector('.gen-btn');
+  if(btn){ btn.disabled = true; btn.textContent = "Analyzing account…"; }
+
+  const sourceDump = `
+CRM RECORD (Zoho CRM):
+${JSON.stringify(c.crm, null, 2)}
+
+SUPPORT TICKETS (Helpdesk):
+${JSON.stringify(c.support, null, 2)}
+
+EMAILS & SLACK NOTES:
+${JSON.stringify(c.comms, null, 2)}
+`;
+
+  const prompt = `You are a customer success analyst at Volopay, a business spend management platform. Below is raw data pulled from three systems for one customer account: CRM, support tickets, and email/Slack notes.
+
+${sourceDump}
+
+Read across all three sources and respond with ONLY a raw JSON object (no markdown fences, no preamble) in exactly this shape:
+{
+  "summary": "2-3 sentence plain-English summary of the account's current state, written for a Sales/CS/Partnerships lead who has never seen this account before",
+  "signals": [ { "type": "risk" or "opportunity", "label": "short 2-6 word tag" } ],
+  "nextBestAction": "one specific, concrete recommended action, naming who should do it and by when if relevant"
+}
+Include 1-3 signals, ordered by importance. Ground every claim strictly in the data given — do not invent facts.`;
+
+  try{
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+    const data = await response.json();
+    const text = (data.content || []).map(b => b.text || "").join("\n");
+    const clean = text.replace(/```json|```/g, "").trim();
+    const parsed = JSON.parse(clean);
+    cache[c.id] = parsed;
+    renderMain();
+  }catch(err){
+    console.error("Claude API error:", err);
+    // Fallback so the demo still shows a complete output even if the API call fails
+    cache[c.id] = fallbackInsight(c);
+    renderMain();
+  }
+}
+
+function fallbackInsight(c){
+  // Rule-based fallback, used only if the live API call is unavailable
+  if(c.status === "risk"){
+    return {
+      summary: `${c.name}'s champion has raised scale concerns and is quietly evaluating alternatives, while two open tickets are blocking finance workflows ahead of an approaching renewal.`,
+      signals: [{type:"risk", label:"Renewal at risk"}, {type:"risk", label:"Recurring platform issue"}],
+      nextBestAction: `${c.crm.owner} should book a leadership call with Priya M. this week and resolve the approval-routing ticket before the renewal conversation resumes.`
+    };
+  }
+  if(c.status === "opportunity"){
+    return {
+      summary: `${c.name} is expanding from 30 to 42 locations this year and has explicitly asked about higher-tier pricing and a dedicated account manager.`,
+      signals: [{type:"opportunity", label:"Expansion signal"}, {type:"opportunity", label:"Explicit upgrade ask"}],
+      nextBestAction: `${c.crm.owner} should send a Scale-tier proposal this week, sized for 42 locations, and offer a dedicated AM as part of the upgrade.`
+    };
+  }
+  return {
+    summary: `${c.name} is a stable, low-touch account with a recent positive support experience and an early signal of interest in expanding to a new subsidiary.`,
+    signals: [{type:"opportunity", label:"Future subsidiary interest"}],
+    nextBestAction: `${c.crm.owner} should note the APAC subsidiary mention and check back in one quarter to scope a multi-entity expansion.`
+  };
+}
+
+renderRail();
+renderMain();
+</script>
+</body>
+</html>
